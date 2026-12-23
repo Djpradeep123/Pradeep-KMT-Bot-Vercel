@@ -13,9 +13,11 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
 const ROOT = __dirname;
-const USERS_DIR = path.join(ROOT, "data", "users");
-const STORE_FILE = path.join(ROOT, "data", "store.json");
-const GEMINI_KEY_FILE = path.join(ROOT, "data", "gemini-key.json");
+// Vercel functions have a read-only deployment bundle; /tmp is writable but ephemeral.
+const DATA_ROOT = process.env.VERCEL ? path.join("/tmp", "pradeep-kmt-bot") : ROOT;
+const USERS_DIR = path.join(DATA_ROOT, "data", "users");
+const STORE_FILE = path.join(DATA_ROOT, "data", "store.json");
+const GEMINI_KEY_FILE = path.join(DATA_ROOT, "data", "gemini-key.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const sessions = new Map();
 const sockets = new Map();
@@ -1302,10 +1304,10 @@ app.post("/api/setup/admin",(req,res)=>{
  if(recoveryCode.length<10||recoveryCode.length>100)return res.status(400).json({ok:false,error:"Create a recovery code with at least 10 characters."});
  const p=hashPassword(password),rp=hashPassword(recoveryCode),u={id:id(),login,displayName:"Administrator",role:"admin",enabled:true,salt:p.salt,passwordHash:p.hash,recoverySalt:rp.salt,recoveryHash:rp.hash,createdAt:new Date().toISOString()};store.users.push(u);writeStore(store);ensureUserFiles(u.id);
  // One-time migration of the earlier single-owner prototype into the first admin workspace.
- const oldSession=path.join(ROOT,"sessions","owner-v7-fresh"),newSession=path.join(userDir(u.id),"session");
+ const oldSession=path.join(DATA_ROOT,"sessions","owner-v7-fresh"),newSession=path.join(userDir(u.id),"session");
  if(fs.existsSync(oldSession)&&!fs.existsSync(newSession))fs.cpSync(oldSession,newSession,{recursive:true});
- const oldContent=path.join(ROOT,"data","content.json");
- if(fs.existsSync(oldContent)){try{const legacy=JSON.parse(fs.readFileSync(oldContent,"utf8")),fresh=readData(u.id);if(!(fresh.shayari||[]).length&&Array.isArray(legacy.shayari))fresh.shayari=legacy.shayari;if(!(fresh.jokes||[]).length&&Array.isArray(legacy.jokes))fresh.jokes=legacy.jokes;writeData(u.id,fresh);}catch{}} const oldGallery=path.join(ROOT,"uploads"),newGallery=galleryDir(u.id);
+ const oldContent=path.join(DATA_ROOT,"data","content.json");
+ if(fs.existsSync(oldContent)){try{const legacy=JSON.parse(fs.readFileSync(oldContent,"utf8")),fresh=readData(u.id);if(!(fresh.shayari||[]).length&&Array.isArray(legacy.shayari))fresh.shayari=legacy.shayari;if(!(fresh.jokes||[]).length&&Array.isArray(legacy.jokes))fresh.jokes=legacy.jokes;writeData(u.id,fresh);}catch{}} const oldGallery=path.join(DATA_ROOT,"uploads"),newGallery=galleryDir(u.id);
  if(fs.existsSync(oldGallery)){for(const name of fs.readdirSync(oldGallery)){const from=path.join(oldGallery,name),to=path.join(newGallery,name);if(fs.statSync(from).isFile()&&!fs.existsSync(to))fs.copyFileSync(from,to);}}
  // Dashboard setup is independent from WhatsApp; pair later from the logged-in dashboard.
  res.status(201).json({ok:true,message:"Admin account created. Please sign in, then pair WhatsApp from the Dashboard."});
@@ -2620,9 +2622,12 @@ async function startTelegramDashboard() {
 // END TELEGRAM INLINE DASHBOARD
 
 
-app.listen(PORT,()=>{
- termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);
- // Restore saved WhatsApp sessions in the background; dashboard and pairing UI remain available independently.
- restoreSavedSessions().catch(e=>termLog("ERROR","Saved session restore failed · "+e.message));
+if (require.main === module && !process.env.VERCEL) {
+ app.listen(PORT,()=>{
+  termBanner();termLog("OK","Dashboard running at http://"+HOST+":"+PORT);
+  restoreSavedSessions().catch(e=>termLog("ERROR","Saved session restore failed · "+e.message));
   startTelegramDashboard().catch(e=>termLog("ERROR","Telegram dashboard stopped · "+e.message));
-});
+ });
+}
+
+module.exports = app;
