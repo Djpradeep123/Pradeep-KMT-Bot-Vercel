@@ -75,7 +75,7 @@ if(!fs.existsSync(STORE_FILE)) fs.writeFileSync(STORE_FILE, JSON.stringify({user
 app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
 app.use((req,res,next)=>{
- const allowedOrigin="https://pradeep-kmt-bot.vercel.app";
+ const allowedOrigin="https://pradeep-kmt-bot-vercel.vercel.app";
  const origin=req.headers.origin;
  if(origin===allowedOrigin){
   res.setHeader("Access-Control-Allow-Origin",allowedOrigin);
