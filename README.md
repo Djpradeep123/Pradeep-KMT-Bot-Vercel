@@ -2,27 +2,33 @@
 
 Owner / Developer: **Pradeep KMT**
 
-This is a separate working copy for a Vercel-oriented edition.
-The original repository is untouched:
+Separate Vercel deployment copy. The original repository remains untouched:
 https://github.com/Djpradeep123/Pradeep-Kmt-Bot
 
-## Important deployment status
+## Vercel scaffold
 
-This is an isolated source copy, **not yet production-ready for Vercel**.
-The original app uses a persistent Baileys WhatsApp connection, local filesystem data, in-memory state, reconnect loops, and timers. Those require architectural changes and persistent storage before reliable deployment.
+- Express app is exposed through `api/index.js`.
+- `vercel.json` routes dashboard and API requests to the function.
+- Runtime-created files are directed to `/tmp` when running on Vercel.
 
-## Safety
+## Important limitations
 
-- No original WhatsApp session files, local database, user data, API keys, or .env file are included.
+This is a Vercel deployment scaffold, **not a verified 24/7 WhatsApp bot**.
+
+The source still uses Baileys, local files, in-memory socket state, reconnect timers, and scheduled posting. Vercel Functions are request-driven and `/tmp` is temporary and instance-local. The app does not restore saved WhatsApp sessions or start Telegram long-polling automatically on Vercel. A WhatsApp connection, timers, or stored data may be lost between invocations or when an instance is recycled. Pairing and continuous auto-posting therefore cannot be promised to work reliably on Vercel alone.
+
+The original Termux/local version has not been changed.
+
+## Deploy
+
+1. Import this repository into Vercel.
+2. Keep the framework preset as **Other** and use the repository root.
+3. Let Vercel install dependencies and deploy using `vercel.json`.
+4. Test only with a non-production account. Do not upload the original `.env`, WhatsApp session, or data folder.
+
+## Security
+
+- No original WhatsApp session files, local database, user data, API keys, or `.env` file are included.
 - Do not connect this project to the original WhatsApp session or production data.
-- Do not enter production credentials until the Vercel conversion and security review are complete.
+- Add secrets only in Vercel Project Settings → Environment Variables; never commit them.
 - Keep upstream license and attribution notices intact.
-
-## Next engineering steps
-
-1. Audit filesystem operations, Baileys lifecycle, timers and reconnect logic.
-2. Separate dashboard requests from the long-running WhatsApp worker.
-3. Design isolated persistent data/session storage and secret management.
-4. Convert appropriate request endpoints to Vercel functions.
-5. Test authentication, pairing, APIs and storage with non-production credentials.
-6. Verify deployment behavior and document any WhatsApp connection continuity limits.
